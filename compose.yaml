@@ -1,0 +1,72 @@
+# Narxoz Shop - a local "region" (practice 14, Local Alternative)
+#   users -> lb (HAProxy) -> web-a (zone a), web-b (zone b)
+#                                   \-> db-primary --streaming--> db-replica
+# Secrets are files under ./secrets, the DB address is ./config/db_host.
+name: lab14ha
+
+x-web: &web
+  build: ./app
+  image: lab14ha-web
+  restart: unless-stopped
+  volumes:
+    - ./config:/config:ro
+    - ./secrets/app_db_password.txt:/run/secrets/app_db_password:ro
+  depends_on:
+    db-primary: { condition: service_healthy }
+
+services:
+  lb:
+    image: haproxy:2.9-alpine
+    restart: unless-stopped
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [web-a, web-b]
+
+  web-a:
+    <<: *web
+    environment: { ZONE: a }
+
+  web-b:
+    <<: *web
+    environment: { ZONE: b }
+
+  writer:
+    <<: *web
+    command: ["python", "-u", "writer.py"]
+    environment: { ZONE: writer }
+
+  db-primary:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=5",
+              "-c", "wal_keep_size=256MB", "-c", "hot_standby=on"]
+    volumes:
+      - pgprimary:/var/lib/postgresql/data
+      - ./db/init-primary.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./secrets/postgres_password.txt:/run/secrets/postgres_password:ro
+      - ./secrets/app_db_password.txt:/run/secrets/app_db_password:ro
+      - ./secrets/replicator_password.txt:/run/secrets/replicator_password:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "app"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  db-replica:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    user: postgres
+    entrypoint: ["/bin/sh", "/db/start-replica.sh"]
+    volumes:
+      - pgreplica:/var/lib/postgresql/data
+      - ./db:/db:ro
+      - ./secrets/replicator_password.txt:/run/secrets/replicator_password:ro
+    depends_on:
+      db-primary: { condition: service_healthy }
+
+volumes:
+  pgprimary:
+  pgreplica:
