@@ -421,6 +421,8 @@ rm -f compose.override.yaml .env
 docker ps -a --filter name=lab14ha      # nothing left
 ```
 
+<!-- fig: f_03_cleanup | Cleanup: containers, volumes, network and the image removed; nothing left -->
+
 ## Problems I ran into and how I solved them
 
 1. **Three services built the same image at the same time**
@@ -441,11 +443,16 @@ docker ps -a --filter name=lab14ha      # nothing left
 ## Secrets check before pushing
 
 ```bash
-git log --all --oneline -- secrets .env       # (empty)
-git ls-files secrets .env                     # (empty)
-git grep -I -E '[0-9a-f]{32}' $(git rev-list --all) | wc -l   # 0
-./audit.sh                                     # 7 × PASS, exit 0
+git log --all --oneline -- secrets .env      # empty: never committed
+git ls-files secrets .env                    # empty: not tracked
+for f in secrets/*.txt; do git grep -F "$(cat $f)" $(git rev-list --all) | wc -l; done   # 0 0 0
+./audit.sh                                   # 8 × PASS (web-a/b/c), exit 0
 ```
 
+<!-- fig: f_01_final_audit | Final state: all 8 services up, audit.sh 8/8 PASS, exit 0 -->
+<!-- fig: f_02_secrets_check | Before pushing: no secret file in any commit, none of the current passwords in the history, the files in the repository, the commits -->
+
 The passwords that were in the throwaway repository (Task 1) were rotated before that
-repository was deleted, and the old `app` password is rejected by the database.
+repository was deleted, and the old `app` password is rejected by the database
+(`password authentication failed`). The old value appears in this report only
+shortened (`c11c…`), and it is dead.
