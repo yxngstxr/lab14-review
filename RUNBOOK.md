@@ -74,7 +74,10 @@ Then:
 - To go back to the normal layout in a quiet hour, either do a planned switch-over,
   or reset the region:
   `docker compose down -v && echo db-primary > config/db_host && docker compose up -d`
-  (lab only: `-v` deletes the data).
+  (lab only: `-v` deletes the data). The rebuilt standby was started with
+  `compose run`, and `docker compose down` does **not** remove such a container:
+  run `docker rm -f lab14ha-db-primary-1` first, or `up -d` fails with
+  "container name already in use".
 - Restart `failover.sh`. It watches `db-primary`, so after the swap it must watch
   the **new** primary. Swapping roles back is a planned, quiet-hour switch-over.
 - Write the incident down: time of failure, RTO, RPO (writer log vs. table).
