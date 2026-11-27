@@ -71,6 +71,20 @@ services:
     depends_on:
       db-primary: { condition: service_healthy }
 
+  backup:                     # Task 4: pg_dump -Fc every 2 minutes, keep the last 5
+    image: postgres:16-alpine
+    restart: unless-stopped
+    user: "1000:1000"           # dumps on the host belong to the user, not root
+    entrypoint: ["/bin/sh", "/db/backup.sh"]
+    environment: { INTERVAL: "120", KEEP: "5" }
+    volumes:
+      - ./db:/db:ro
+      - ./config:/config:ro
+      - ./backups:/backups
+      - ./secrets/app_db_password.txt:/run/secrets/app_db_password:ro
+    depends_on:
+      db-primary: { condition: service_healthy }
+
 volumes:
   pgprimary:
   pgreplica:
