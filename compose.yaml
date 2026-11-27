@@ -1,5 +1,5 @@
 # Narxoz Shop - a local "region" (practice 14, Local Alternative)
-#   users -> lb (HAProxy) -> web-a (zone a), web-b (zone b)
+#   users -> lb (HAProxy) -> web-a (zone a), web-b (zone b), web-c (zone c)
 #                                   \-> db-primary --streaming--> db-replica
 # Secrets are files under ./secrets, the DB address is ./config/db_host.
 name: lab14ha
@@ -20,7 +20,7 @@ services:
     restart: unless-stopped
     volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
     ports: ["127.0.0.1:8080:8080"]
-    depends_on: [web-a, web-b]
+    depends_on: [web-a, web-b, web-c]
 
   web-a:
     <<: *web
@@ -29,6 +29,10 @@ services:
   web-b:
     <<: *web
     environment: { ZONE: b }
+
+  web-c:                      # Task 2: a third zone, so losing any one zone leaves 2
+    <<: *web
+    environment: { ZONE: c }
 
   writer:
     <<: *web
