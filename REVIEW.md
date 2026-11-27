@@ -6,7 +6,7 @@ For: Head of IT · Author: Boranbai Zangar · Date: 2026-11-27 · Variant: **Loc
 **Summary.** After the review the shop survives the loss of any one zone with no
 failed requests, fails over the database automatically in about 11 s with no data
 lost, loses at most 2 minutes of orders to a bad `DELETE` (measured 46 s, restored in 10 s), and passes its own security audit
-(`audit.sh`, 7/7 PASS). Built on AWS, next month would cost about **$106 instead of
+(`audit.sh`: 7/7 PASS after the Task 1 fix, 8/8 at the end with web-c). Built on AWS, next month would cost about **$106 instead of
 $212.97**: the biggest savings are a forgotten load-test database, an empty NAT gateway
 and an unattached disk.
 
